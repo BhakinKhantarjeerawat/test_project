@@ -1,20 +1,19 @@
 import 'dart:convert';
 
-import 'package:hive_flutter/hive_flutter.dart';
-
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/local_db/app_database.dart';
 import '../../domain/entities/article.dart';
 import '../../domain/entities/news_endpoint.dart';
 
-/// Reads and writes cached news articles using Hive.
+/// Reads and writes cached news articles using the Drift [NewsCaches] table.
 ///
-/// Articles are serialised as JSON strings (no type-adapter code-gen needed).
-/// The cache key is derived from the [NewsEndpoint] so each endpoint has its
-/// own cache slot.
+/// One row per endpoint stores the entire article list as a JSON blob.
+/// This mirrors the previous Hive approach while keeping the datasource
+/// interface identical (from the repository's perspective).
 class NewsLocalDatasource {
-  static const String _boxName = 'news_cache';
+  const NewsLocalDatasource({required this.db});
 
-  Box<String> get _box => Hive.box<String>(_boxName);
+  final AppDatabase db;
 
   Future<void> cacheArticles(
     NewsEndpoint endpoint,
@@ -23,7 +22,9 @@ class NewsLocalDatasource {
     try {
       final key = _cacheKey(endpoint);
       final json = jsonEncode(articles.map((a) => a.toMap()).toList());
-      await _box.put(key, json);
+      await db.into(db.newsCaches).insertOnConflictUpdate(
+            NewsCachesCompanion.insert(endpointKey: key, articlesJson: json),
+          );
     } catch (e) {
       // Cache write failures are non-fatal — log and continue.
       assert(() {
@@ -34,11 +35,13 @@ class NewsLocalDatasource {
     }
   }
 
-  List<Article> getCachedArticles(NewsEndpoint endpoint) {
+  Future<List<Article>> getCachedArticles(NewsEndpoint endpoint) async {
     try {
-      final json = _box.get(_cacheKey(endpoint));
-      if (json == null) return [];
-      final list = jsonDecode(json) as List<dynamic>;
+      final row = await (db.select(db.newsCaches)
+            ..where((t) => t.endpointKey.equals(_cacheKey(endpoint))))
+          .getSingleOrNull();
+      if (row == null) return [];
+      final list = jsonDecode(row.articlesJson) as List<dynamic>;
       return list
           .whereType<Map<String, dynamic>>()
           .map(Article.fromMap)

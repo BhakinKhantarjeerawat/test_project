@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/local_db/app_database.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../data/datasources/news_local_datasource.dart';
 import '../../data/datasources/news_remote_datasource.dart';
@@ -20,7 +21,7 @@ final newsRemoteDatasourceProvider = Provider<NewsRemoteDatasource>(
 );
 
 final newsLocalDatasourceProvider = Provider<NewsLocalDatasource>(
-  (ref) => NewsLocalDatasource(),
+  (ref) => NewsLocalDatasource(db: ref.watch(appDatabaseProvider)),
 );
 
 final newsRepositoryProvider = Provider<NewsRepository>(

@@ -14,7 +14,8 @@ class MockSavedArticlesRepository extends Mock
 
 Widget buildScreen(List<Article> initial) {
   final repo = MockSavedArticlesRepository();
-  when(() => repo.getSavedArticles()).thenReturn(initial);
+  // getSavedArticles is now async
+  when(() => repo.getSavedArticles()).thenAnswer((_) async => initial);
   when(() => repo.unsaveArticle(any())).thenAnswer((_) async {});
 
   return ProviderScope(
@@ -33,18 +34,18 @@ void main() {
   group('SavedArticlesScreen', () {
     testWidgets('shows empty state when no saved articles', (tester) async {
       await tester.pumpWidget(buildScreen([]));
+      // Pump twice: first frame (loading) + async resolution
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-      expect(
-        find.textContaining('haven\'t saved any articles'),
-        findsOneWidget,
-      );
+      expect(find.textContaining("haven't saved any articles"), findsOneWidget);
     });
 
     testWidgets('renders list of saved articles', (tester) async {
       final articles = TestArticle.makeList(3);
       await tester.pumpWidget(buildScreen(articles));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
       for (final article in articles) {
         expect(find.text(article.title), findsOneWidget);
@@ -56,6 +57,7 @@ void main() {
       final articles = TestArticle.makeList(2);
       await tester.pumpWidget(buildScreen(articles));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
       expect(find.text('Clear all'), findsOneWidget);
     });
@@ -64,6 +66,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(buildScreen([]));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
       expect(find.text('Clear all'), findsNothing);
     });
@@ -72,12 +75,11 @@ void main() {
       final article = TestArticle.make();
       await tester.pumpWidget(buildScreen([article]));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-      // Tap the remove bookmark icon on the tile
       await tester.tap(find.byIcon(Icons.bookmark_remove_rounded).first);
       await tester.pump();
 
-      // Article title should be gone after removal
       expect(find.text(article.title), findsNothing);
     });
   });

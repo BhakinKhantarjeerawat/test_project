@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/local_db/app_database.dart';
 import '../../../news/domain/entities/article.dart';
 import '../../data/datasources/saved_articles_local_datasource.dart';
 import '../../data/repositories/saved_articles_repository_impl.dart';
@@ -10,7 +11,7 @@ import '../controllers/saved_articles_controller.dart';
 
 final savedArticlesLocalDatasourceProvider =
     Provider<SavedArticlesLocalDatasource>(
-  (ref) => SavedArticlesLocalDatasource(),
+  (ref) => SavedArticlesLocalDatasource(db: ref.watch(appDatabaseProvider)),
 );
 
 final savedArticlesRepositoryProvider = Provider<SavedArticlesRepository>(
@@ -22,14 +23,18 @@ final savedArticlesRepositoryProvider = Provider<SavedArticlesRepository>(
 // ─── State ─────────────────────────────────────────────────────────────────
 
 /// The authoritative list of saved articles.
+/// [AsyncNotifier] because Drift queries are async.
 final savedArticlesControllerProvider =
-    NotifierProvider<SavedArticlesController, List<Article>>(
+    AsyncNotifierProvider<SavedArticlesController, List<Article>>(
   SavedArticlesController.new,
 );
 
-/// Derived family provider — cheaply checks if a single article is saved
-/// without a linear scan in the widget.
+/// Derived family provider — cheaply checks if a single article is saved.
+/// Returns false while the list is still loading.
 final isArticleSavedProvider = Provider.family<bool, String>((ref, articleId) {
   final saved = ref.watch(savedArticlesControllerProvider);
-  return saved.any((a) => a.id == articleId);
+  return saved.whenOrNull(
+        data: (list) => list.any((a) => a.id == articleId),
+      ) ??
+      false;
 });

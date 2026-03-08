@@ -9,9 +9,9 @@ import '../datasources/news_remote_datasource.dart';
 ///
 /// Strategy:
 /// 1. Always try the remote API first.
-/// 2. On success, write to cache and return remote data.
+/// 2. On success, write to cache (fire-and-forget) and return remote data.
 /// 3. On [RateLimitException] or [NetworkException], fall back to the
-///    local cache — if the cache is also empty, the exception propagates
+///    local cache. If the cache is also empty the exception propagates
 ///    so the UI can show an appropriate message.
 class NewsRepositoryImpl implements NewsRepository {
   const NewsRepositoryImpl({
@@ -26,22 +26,17 @@ class NewsRepositoryImpl implements NewsRepository {
   Future<List<Article>> fetchArticles(NewsEndpoint endpoint) async {
     try {
       final articles = await remoteDatasource.fetchArticles(endpoint);
-      // Fire-and-forget cache write — never block the UI on this.
-      unawaited(localDatasource.cacheArticles(endpoint, articles));
+      // Fire-and-forget — never block the UI on a cache write.
+      localDatasource.cacheArticles(endpoint, articles).ignore();
       return articles;
     } on RateLimitException {
-      final cached = localDatasource.getCachedArticles(endpoint);
+      final cached = await localDatasource.getCachedArticles(endpoint);
       if (cached.isNotEmpty) return cached;
       rethrow;
     } on NetworkException {
-      final cached = localDatasource.getCachedArticles(endpoint);
+      final cached = await localDatasource.getCachedArticles(endpoint);
       if (cached.isNotEmpty) return cached;
       rethrow;
     }
   }
-}
-
-/// Discards the [Future] result intentionally (cache writes are non-critical).
-void unawaited(Future<void> future) {
-  future.ignore();
 }

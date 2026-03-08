@@ -64,7 +64,8 @@ Widget buildTestWidget({
 
 MockSavedArticlesRepository _emptyMockSavedRepo() {
   final repo = MockSavedArticlesRepository();
-  when(() => repo.getSavedArticles()).thenReturn([]);
+  // getSavedArticles is now async (Drift)
+  when(() => repo.getSavedArticles()).thenAnswer((_) async => []);
   return repo;
 }
 

@@ -6,27 +6,27 @@ import '../providers/saved_articles_providers.dart';
 
 /// Manages the list of user-saved articles.
 ///
-/// [Notifier] (not AsyncNotifier) is used because the Hive box is pre-opened
-/// at app start, making the initial [build] call fully synchronous.
+/// Migrated from [Notifier] to [AsyncNotifier] because Drift's API is
+/// fully async (SQLite queries run on a background isolate).
 ///
-/// Optimistic UI: state is updated immediately so the bookmark icon
-/// responds without waiting for the disk write to complete.
-class SavedArticlesController extends Notifier<List<Article>> {
+/// Optimistic UI: state is updated in-memory before awaiting the disk
+/// write, so the bookmark icon flips instantly.
+class SavedArticlesController extends AsyncNotifier<List<Article>> {
   SavedArticlesRepository get _repository =>
       ref.read(savedArticlesRepositoryProvider);
 
   @override
-  List<Article> build() => _repository.getSavedArticles();
+  Future<List<Article>> build() => _repository.getSavedArticles();
 
   Future<void> saveArticle(Article article) async {
-    // Optimistic update
-    state = [article, ...state];
+    final current = state.valueOrNull ?? [];
+    state = AsyncData([article, ...current]);
     await _repository.saveArticle(article);
   }
 
   Future<void> unsaveArticle(String articleId) async {
-    // Optimistic update
-    state = state.where((a) => a.id != articleId).toList();
+    final current = state.valueOrNull ?? [];
+    state = AsyncData(current.where((a) => a.id != articleId).toList());
     await _repository.unsaveArticle(articleId);
   }
 }

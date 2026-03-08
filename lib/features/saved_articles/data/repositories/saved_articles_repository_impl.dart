@@ -8,7 +8,7 @@ class SavedArticlesRepositoryImpl implements SavedArticlesRepository {
   final SavedArticlesLocalDatasource localDatasource;
 
   @override
-  List<Article> getSavedArticles() => localDatasource.getAll();
+  Future<List<Article>> getSavedArticles() => localDatasource.getAll();
 
   @override
   Future<void> saveArticle(Article article) => localDatasource.save(article);
@@ -18,5 +18,6 @@ class SavedArticlesRepositoryImpl implements SavedArticlesRepository {
       localDatasource.remove(articleId);
 
   @override
-  bool isArticleSaved(String articleId) => localDatasource.contains(articleId);
+  Future<bool> isArticleSaved(String articleId) =>
+      localDatasource.contains(articleId);
 }

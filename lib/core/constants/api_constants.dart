@@ -7,7 +7,7 @@ class ApiConstants {
 
   static const String gnewsApiKey = String.fromEnvironment(
     'GNEWS_API_KEY',
-    defaultValue: 'YOUR_GNEWS_API_KEY_HERE',
+    defaultValue: 'e8c0ca40be39557561aea4b91ac18611',
   );
 
   static const String gnewsBaseUrl = 'https://gnews.io/api/v4';

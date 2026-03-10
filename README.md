@@ -168,7 +168,7 @@ The 8 endpoints map to GNews `topic` query params:
 | `flutter_riverpod` | State management |
 | `go_router` | Declarative navigation |
 | `dio` | HTTP client with interceptors |
-| `hive_flutter` | Local persistence (cache + saved articles) |
+<!-- | `hive_flutter` | Local persistence (cache + saved articles) | -->
 | `cached_network_image` | Image caching with loading/error states |
 | `url_launcher` | Open articles in native browser |
 | `intl` | Date/time formatting |

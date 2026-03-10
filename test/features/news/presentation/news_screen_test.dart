@@ -195,5 +195,37 @@ void main() {
       // rendered in the test viewport. Confirm at least some chips are shown.
       expect(find.byType(FilterChip), findsAtLeastNWidgets(4));
     });
+
+    testWidgets('article card does not overflow on a small (320 × 568) screen',
+        (tester) async {
+      // Simulate a small phone — the most common source of RenderFlex overflows.
+      await tester.binding.setSurfaceSize(const Size(320, 568));
+      // Always restore the default surface size, even if the test fails.
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      // NOTE: We do NOT override FlutterError.onError here.
+      // The testWidgets framework already intercepts FlutterError.reportError
+      // (which is how RenderFlex overflow errors are reported) and stores them
+      // as a pending exception. tester.takeException() retrieves it — if
+      // non-null, an overflow (or any other Flutter error) occurred.
+
+      // Use intentionally long strings to stress-test layout on a narrow screen.
+      // thumbnailUrl: null avoids CachedNetworkImage pending async work.
+      final article = TestArticle.make(
+        thumbnailUrl: null,
+        title: 'Breaking: Very Long Article Headline That Could Cause Overflow',
+        snippet: 'This is a long snippet that describes the article in detail '
+            'and may wrap across multiple lines on a narrow screen.',
+        sourceName: 'International News Broadcasting Corporation',
+      );
+      final state = NewsState(articles: [article], currentIndex: 0);
+
+      await tester.pumpWidget(buildTestWidget(articlesState: AsyncData(state)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Fails with a clear message if any RenderFlex overflow was reported.
+      expect(tester.takeException(), isNull);
+    });
   });
 }

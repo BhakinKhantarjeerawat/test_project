@@ -62,28 +62,43 @@ class _NavBarShell extends StatelessWidget {
           top: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
         ),
       ),
+      // Three-part row: each button lives in an Expanded+Align so it keeps
+      // its natural size while the Expanded absorbs any leftover space.
+      // This prevents RenderFlex overflow on narrow screens (e.g. 320 px).
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          FilledButton.tonalIcon(
-            key: const Key('previous-article-button'),
-            onPressed: onPrevious,
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 16),
-            label: const Text('Previous'),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.tonalIcon(
+                key: const Key('previous-article-button'),
+                onPressed: onPrevious,
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 16),
+                label: const Text('Previous'),
+              ),
+            ),
           ),
           if (label.isNotEmpty)
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+              ),
             ),
-          FilledButton.tonalIcon(
-            key: const Key('next-article-button'),
-            onPressed: onNext,
-            icon: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-            label: const Text('Next'),
-            iconAlignment: IconAlignment.end,
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.tonalIcon(
+                key: const Key('next-article-button'),
+                onPressed: onNext,
+                icon: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+                label: const Text('Next'),
+                iconAlignment: IconAlignment.end,
+              ),
+            ),
           ),
         ],
       ),

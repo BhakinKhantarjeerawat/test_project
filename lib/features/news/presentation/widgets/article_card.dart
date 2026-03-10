@@ -105,10 +105,12 @@ class ArticleCard extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    OutlinedButton.icon(
-                      onPressed: () => _openUrl(context, article.sourceUrl),
-                      icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                      label: const Text('Read full article'),
+                    Flexible(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _openUrl(context, article.sourceUrl),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                        label: const Text('Read full article'),
+                      ),
                     ),
                     IconButton.filledTonal(
                       tooltip: isSaved ? 'Unsave article' : 'Save article',
